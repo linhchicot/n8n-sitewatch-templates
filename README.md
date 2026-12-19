@@ -18,8 +18,15 @@ in for the schedule (CLI execution cannot start schedule triggers), a first
 run against `example.com` finished with `changed: false` and sent no webhook,
 and a run with a deliberately wrong baseline finished with `changed: true`
 and POSTed the alert JSON (`url`, `currentHash`, `baselineHash`, `changed`,
-`checkedAt`, `bytes`) to a local receiver. Templates 02 and 03 are
-JSON-validated and code-node-simulated, not yet live-imported.
+`checkedAt`, `bytes`) to a local receiver. Template 02 was likewise import- and execution-tested on n8n 3.6.8
+(2026-12-19): the original imports as-is; with a manual trigger swapped in
+and the fetch pointed at a local stub, a same-shape response finished with
+no alert, and a drifted response (`id` number→string, `email` removed,
+`extra` added) POSTed the breaking-change alert JSON to a local receiver.
+Template 03 was import- and execution-tested on n8n 3.6.8 (2026-12-19):
+imported as-is, published and activated, a production
+`POST /webhook/csv-intake` with 1 valid + 3 bad rows returned HTTP 200 with
+`acceptedCount: 1, rejectedCount: 3` and a per-row rejection reason.
 
 ## Import
 
