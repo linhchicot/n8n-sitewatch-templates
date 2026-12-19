@@ -10,6 +10,17 @@ a placeholder you replace with your own. Core nodes only, no community nodes.
 | `02-json-api-drift-alert.json` | Hourly fetch of a JSON API, compares response **shape** (not values) to a baseline you paste: removed fields and type changes are breaking, added fields are info. Alerts only on breaking drift. |
 | `03-csv-intake-rejected-rows.json` | Webhook that accepts `{ "csv": "..." }`, validates column count, email format and formula-injection first cells, and returns accepted rows **plus a rejected-rows report** — nothing silently dropped. |
 
+## Verified
+
+Template 01 was import- and execution-tested on a live n8n 3.6.8 instance
+(2026-12-19): the original file imports as-is; with a manual trigger swapped
+in for the schedule (CLI execution cannot start schedule triggers), a first
+run against `example.com` finished with `changed: false` and sent no webhook,
+and a run with a deliberately wrong baseline finished with `changed: true`
+and POSTed the alert JSON (`url`, `currentHash`, `baselineHash`, `changed`,
+`checkedAt`, `bytes`) to a local receiver. Templates 02 and 03 are
+JSON-validated and code-node-simulated, not yet live-imported.
+
 ## Import
 
 n8n → Workflows → ⋯ → Import from File → pick a JSON → replace the
