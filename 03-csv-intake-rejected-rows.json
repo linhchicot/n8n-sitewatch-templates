@@ -1,0 +1,80 @@
+{
+  "name": "CSV Intake With Rejected-Rows Report (webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "csv-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "97dc473c-9815-5f4b-8554-789feda46714",
+      "name": "CSV webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// POST { \"csv\": \"email,name\\na@example.com,Ann\\nbad-row,Bob\" } to the webhook.\n// Returns accepted rows plus a rejected-rows report (nothing silently dropped).\nconst raw = $input.first().json.body?.csv ?? $input.first().json.csv ?? '';\nconst lines = String(raw).replace(/^\\uFEFF/, '').split(/\\r?\\n/).filter(l => l.trim() !== '');\nif (!lines.length) return [{ json: { error: 'empty csv', accepted: [], rejected: [] } }];\nconst split = l => l.split(',').map(s => s.trim());\nconst header = split(lines[0]);\nconst accepted = [], rejected = [];\nconst emailRe = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nfor (let i = 1; i < lines.length; i++) {\n  const cells = split(lines[i]);\n  if (cells.length !== header.length) { rejected.push({ row: i + 1, reason: 'column count ' + cells.length + ' != header ' + header.length, raw: lines[i] }); continue; }\n  const rec = Object.fromEntries(header.map((h, j) => [h, cells[j]]));\n  if (header.includes('email') && !emailRe.test(rec.email)) { rejected.push({ row: i + 1, reason: 'invalid email', raw: lines[i] }); continue; }\n  if (/^[=+\\-@]/.test(cells[0])) { rejected.push({ row: i + 1, reason: 'formula-like first cell (injection guard)', raw: lines[i] }); continue; }\n  accepted.push(rec);\n}\nreturn [{ json: { header, acceptedCount: accepted.length, rejectedCount: rejected.length, accepted, rejected } }];"
+      },
+      "id": "486f03ce-9fcd-5b77-b998-01f68fa3fc00",
+      "name": "Validate rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "59d843ed-da69-5652-94b3-8fc77c6f4f89",
+      "name": "Respond with report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "CSV webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate rows": {
+      "main": [
+        [
+          {
+            "node": "Respond with report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
