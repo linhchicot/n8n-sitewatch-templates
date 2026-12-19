@@ -1,6 +1,70 @@
 {
-  "name": "CSV Intake With Rejected-Rows Report (webhook)",
+  "name": "Validate CSV rows from a webhook and return a rejected-rows report",
   "nodes": [
+    {
+      "parameters": {
+        "color": 4,
+        "width": 520,
+        "height": 560,
+        "content": "## Validate CSV rows from a webhook and return a rejected-rows report\n\nCSV imports usually fail silently: bad rows are dropped, or one malformed line kills the whole batch. This workflow exposes a webhook that accepts CSV text, validates every row, and responds with the accepted records plus a rejected-rows report giving the row number, the reason, and the raw line \u2014 nothing is silently dropped.\n\n### How it works\n1. A Webhook node receives a POST with JSON body `{\"csv\": \"email,name\\na@example.com,Ann\"}`.\n2. A Code node strips a UTF-8 BOM, reads the header row, and checks each data row: cell count must match the header, an `email` column (when present) must contain a valid email address, and a formula-like first cell (`=`, `+`, `-`, `@`) is rejected as a spreadsheet-injection guard.\n3. A Respond to Webhook node returns `{header, acceptedCount, rejectedCount, accepted, rejected}` as JSON, so the caller can fix and resubmit only the rejected rows.\n\n### Setup\n1. Activate the workflow and copy the production webhook URL from **Receive CSV by webhook** (path `csv-intake`).\n2. POST your CSV as the `csv` string field. No credentials are required; add webhook authentication in the node options if the endpoint is public.\n3. Feed `accepted` into your CRM, sheet, or database nodes, and route `rejected` back to whoever sent the file.\n\n### Customization\nEdit the checks in the Code node to match your columns (required fields, number ranges, allowed values). Note the parser is intentionally simple: it splits on commas and does not support quoted cells containing commas or newlines \u2014 use a full CSV parser node for those files. Import- and execution-tested on n8n 3.6.8."
+      },
+      "id": "f7af9512-349f-4d6b-aec5-a385369a23c3",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 1. Receive\nPOST JSON `{\"csv\": \"...\"}` to this webhook (path `csv-intake`). Activate the workflow to get the production URL."
+      },
+      "id": "bf698f3d-0ae1-4d7b-bd22-cf214c50165c",
+      "name": "Section: receive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 2. Validate\nEvery row is checked for column count, valid email (when an email column exists), and formula-like first cells. Bad rows are reported, never silently dropped."
+      },
+      "id": "34c72c05-a2d2-433f-9667-3773ea94d3d9",
+      "name": "Section: validate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 3. Respond\nReturns accepted records plus each rejected row number, reason, and raw line, so senders can fix and resubmit only what failed."
+      },
+      "id": "0288aa3a-52c0-4ca3-86de-e0fdfcc33d6d",
+      "name": "Section: respond",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        120
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -9,7 +73,7 @@
         "options": {}
       },
       "id": "97dc473c-9815-5f4b-8554-789feda46714",
-      "name": "CSV webhook",
+      "name": "Receive CSV by webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
@@ -23,7 +87,7 @@
         "jsCode": "// POST { \"csv\": \"email,name\\na@example.com,Ann\\nbad-row,Bob\" } to the webhook.\n// Returns accepted rows plus a rejected-rows report (nothing silently dropped).\nconst raw = $input.first().json.body?.csv ?? $input.first().json.csv ?? '';\nconst lines = String(raw).replace(/^\\uFEFF/, '').split(/\\r?\\n/).filter(l => l.trim() !== '');\nif (!lines.length) return [{ json: { error: 'empty csv', accepted: [], rejected: [] } }];\nconst split = l => l.split(',').map(s => s.trim());\nconst header = split(lines[0]);\nconst accepted = [], rejected = [];\nconst emailRe = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nfor (let i = 1; i < lines.length; i++) {\n  const cells = split(lines[i]);\n  if (cells.length !== header.length) { rejected.push({ row: i + 1, reason: 'column count ' + cells.length + ' != header ' + header.length, raw: lines[i] }); continue; }\n  const rec = Object.fromEntries(header.map((h, j) => [h, cells[j]]));\n  if (header.includes('email') && !emailRe.test(rec.email)) { rejected.push({ row: i + 1, reason: 'invalid email', raw: lines[i] }); continue; }\n  if (/^[=+\\-@]/.test(cells[0])) { rejected.push({ row: i + 1, reason: 'formula-like first cell (injection guard)', raw: lines[i] }); continue; }\n  accepted.push(rec);\n}\nreturn [{ json: { header, acceptedCount: accepted.length, rejectedCount: rejected.length, accepted, rejected } }];"
       },
       "id": "486f03ce-9fcd-5b77-b998-01f68fa3fc00",
-      "name": "Validate rows",
+      "name": "Validate each row",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -38,7 +102,7 @@
         "options": {}
       },
       "id": "59d843ed-da69-5652-94b3-8fc77c6f4f89",
-      "name": "Respond with report",
+      "name": "Respond with accepted and rejected rows",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
@@ -48,22 +112,22 @@
     }
   ],
   "connections": {
-    "CSV webhook": {
+    "Receive CSV by webhook": {
       "main": [
         [
           {
-            "node": "Validate rows",
+            "node": "Validate each row",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate rows": {
+    "Validate each row": {
       "main": [
         [
           {
-            "node": "Respond with report",
+            "node": "Respond with accepted and rejected rows",
             "type": "main",
             "index": 0
           }

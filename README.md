@@ -27,6 +27,8 @@ Template 03 was import- and execution-tested on n8n 3.6.8 (2026-12-19):
 imported as-is, published and activated, a production
 `POST /webhook/csv-intake` with 1 valid + 3 bad rows returned HTTP 200 with
 `acceptedCount: 1, rejectedCount: 3` and a per-row rejection reason.
+Templates 02 and 03 were re-imported on n8n 3.6.8 after their
+2026-12-19 title/sticky-note upgrade (logic unchanged): both import as-is.
 
 ## Import
 
