@@ -1,6 +1,70 @@
 {
-  "name": "Site Change Alert (hourly fingerprint)",
+  "name": "Detect silent website content changes and send a webhook alert",
   "nodes": [
+    {
+      "parameters": {
+        "color": 4,
+        "width": 520,
+        "height": 560,
+        "content": "## Detect silent website content changes and send a webhook alert\n\nUptime checks tell you a page is up. They do not tell you the pricing table, legal text, or product copy quietly changed. This workflow fetches one page every hour, fingerprints the exact response body, and POSTs a JSON alert to your webhook only when the fingerprint differs from the baseline you approved.\n\n### How it works\n1. A schedule trigger runs hourly.\n2. An HTTP Request node fetches the page as text.\n3. A Code node hashes the body and compares it with your baseline hash.\n4. An IF node passes only real changes to a webhook POST with the URL, both hashes, byte count, and check time.\n\n### Setup\n1. Replace `https://example.com` in **Fetch watched page** (and the `url` value in the Code node) with the page to watch.\n2. Run once manually and copy `currentHash` from the Code node output into `BASELINE_HASH`.\n3. Replace the placeholder alert URL with your Slack, Discord, or custom webhook endpoint.\n4. Activate the workflow. No credentials are required.\n\n### Customization\nChange the schedule interval, or watch several pages by duplicating the fetch and fingerprint nodes. Pages with timestamps, rotating ads, or CSRF tokens will change every run, so watch stable pages or strip volatile parts before hashing. After a legitimate edit, update `BASELINE_HASH` to the new hash."
+      },
+      "id": "3b7845fd-752f-43b0-9fd7-a3870b24e093",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 1. Fetch\nHourly trigger fetches the watched page as plain text. Replace the example URL with your page."
+      },
+      "id": "82302abd-dfca-464e-9a1d-a95f2a9bca36",
+      "name": "Section: fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 2. Compare\nThe Code node fingerprints the exact body and compares it with your approved baseline hash."
+      },
+      "id": "b1a48bb1-8b4c-4925-8c12-ceec5bb9d705",
+      "name": "Section: compare",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "color": 7,
+        "width": 420,
+        "height": 90,
+        "content": "### 3. Alert\nOnly a changed fingerprint reaches the webhook POST. Point it at Slack, Discord, or your own endpoint."
+      },
+      "id": "e8cc1628-df12-46e5-82a7-8eb28cb25c57",
+      "name": "Section: alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        120
+      ]
+    },
     {
       "parameters": {
         "rule": {
@@ -13,7 +77,7 @@
         }
       },
       "id": "aa54a097-b5c0-5e38-a38d-f9145ab3e321",
-      "name": "Every hour",
+      "name": "Check every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -33,7 +97,7 @@
         }
       },
       "id": "519cc06e-3c1f-529f-8174-ca09d8f55827",
-      "name": "Fetch page",
+      "name": "Fetch watched page",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -46,7 +110,7 @@
         "jsCode": "// Compare a simple fingerprint of the page with the baseline you paste below.\n// Replace BASELINE_HASH after the first run (the output shows currentHash).\nconst BASELINE_HASH = 'PASTE_FIRST_RUN_HASH_HERE';\nconst item = $input.first().json;\nconst body = typeof item.data === 'string' ? item.data : JSON.stringify(item);\nlet h = 5381;\nfor (let i = 0; i < body.length; i++) h = ((h << 5) + h + body.charCodeAt(i)) >>> 0;\nconst currentHash = h.toString(16);\nconst changed = BASELINE_HASH !== 'PASTE_FIRST_RUN_HASH_HERE' && currentHash !== BASELINE_HASH;\nreturn [{ json: { url: 'https://example.com', currentHash, baselineHash: BASELINE_HASH, changed, checkedAt: new Date().toISOString(), bytes: body.length } }];"
       },
       "id": "401a5586-d7ac-5a09-9fa0-1bf96d2da8a4",
-      "name": "Fingerprint + compare",
+      "name": "Fingerprint page and compare to baseline",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -77,7 +141,7 @@
         }
       },
       "id": "43a8a626-ef29-5ce9-bac7-93ede5146ef9",
-      "name": "Changed?",
+      "name": "Content changed since baseline?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
@@ -96,7 +160,7 @@
         "options": {}
       },
       "id": "03fafcbb-d019-5c27-b30d-8a6eef0d50c9",
-      "name": "Send alert webhook",
+      "name": "POST change alert to your webhook",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -106,44 +170,44 @@
     }
   ],
   "connections": {
-    "Every hour": {
+    "Check every hour": {
       "main": [
         [
           {
-            "node": "Fetch page",
+            "node": "Fetch watched page",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch page": {
+    "Fetch watched page": {
       "main": [
         [
           {
-            "node": "Fingerprint + compare",
+            "node": "Fingerprint page and compare to baseline",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fingerprint + compare": {
+    "Fingerprint page and compare to baseline": {
       "main": [
         [
           {
-            "node": "Changed?",
+            "node": "Content changed since baseline?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Changed?": {
+    "Content changed since baseline?": {
       "main": [
         [
           {
-            "node": "Send alert webhook",
+            "node": "POST change alert to your webhook",
             "type": "main",
             "index": 0
           }
