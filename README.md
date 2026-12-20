@@ -55,8 +55,8 @@ These templates are free and MIT. If you'd rather have the monitoring set up
 and watched for you — silent content changes, broken pages, API drift, with a
 human-readable report of what changed — that's
 [SiteWatch](https://csv.mybug.dev/sitewatch.html?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates):
-a 7-day pilot for one site is
+a 7-day pilot (up to 3 URLs, final report) is
 [$15](https://chicotlinh.gumroad.com/l/tntxy?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates),
 or the [$29/month starter](https://chicotlinh.gumroad.com/l/uasea?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates)
-for ongoing checks. Sample report first, no commitment:
+(up to 5 URLs on one site, weekly report) for ongoing checks. Sample report first, no commitment:
 [sitewatch-sample-report](https://csv.mybug.dev/sitewatch-sample-report.html?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates).
