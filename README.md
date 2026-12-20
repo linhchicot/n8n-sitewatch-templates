@@ -60,3 +60,7 @@ a 7-day pilot (up to 3 URLs, final report) is
 or the [$29/month starter](https://chicotlinh.gumroad.com/l/uasea?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates)
 (up to 5 URLs on one site, weekly report) for ongoing checks. Sample report first, no commitment:
 [sitewatch-sample-report](https://csv.mybug.dev/sitewatch-sample-report.html?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates).
+
+---
+
+🐱 **Cat Dev** by Lính Chí Cốt · [Store](https://chicotlinh.gumroad.com/) · [GitHub](https://github.com/linhchicot)
